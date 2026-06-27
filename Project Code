@@ -1,0 +1,121 @@
+import pandas as pd
+import numpy as np
+import nltk
+import re
+import string
+
+from nltk.corpus import stopwords
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+nltk.download('stopwords')
+
+resume1 = """
+Python developer with experience in machine learning,
+data analysis, NLP, Flask and SQL.
+"""
+
+resume2 = """
+Java developer with knowledge in Spring Boot,
+Microservices, and MySQL.
+"""
+
+resume3 = """
+Data Scientist skilled in Python, Deep Learning,
+Machine Learning, NLP, TensorFlow and Pandas.
+"""
+
+job_description = """
+Looking for a Data Scientist with experience in Python,
+Machine Learning, NLP, TensorFlow and Data Analysis.
+"""
+
+resumes = [resume1, resume2, resume3]
+
+resume_names = [
+    "Candidate 1",
+    "Candidate 2",
+    "Candidate 3"
+]
+
+def preprocess_text(text):
+
+    text = text.lower()
+
+    text = re.sub(r'\d+', '', text)
+
+    text = text.translate(
+        str.maketrans('', '', string.punctuation)
+    )
+
+    stop_words = set(stopwords.words('english'))
+
+    words = text.split()
+
+    filtered_words = [
+        word for word in words
+        if word not in stop_words
+    ]
+
+    return " ".join(filtered_words)
+
+processed_resumes = [
+    preprocess_text(resume)
+    for resume in resumes
+]
+
+processed_job_description = preprocess_text(
+    job_description
+)
+
+all_documents = processed_resumes + [
+    processed_job_description
+]
+
+vectorizer = TfidfVectorizer()
+
+tfidf_matrix = vectorizer.fit_transform(
+    all_documents
+)
+
+resume_vectors = tfidf_matrix[:-1]
+
+job_description_vector = tfidf_matrix[-1]
+
+similarity_scores = cosine_similarity(
+    resume_vectors,
+    job_description_vector
+)
+
+ranking = []
+
+for i in range(len(similarity_scores)):
+
+    score = similarity_scores[i][0]
+
+    ranking.append(
+        (resume_names[i], score)
+    )
+
+ranking = sorted(
+    ranking,
+    key=lambda x: x[1],
+    reverse=True
+)
+
+print("Resume Ranking Results\n")
+
+for rank, (name, score) in enumerate(
+    ranking,
+    start=1
+):
+
+    print(f"Rank {rank}")
+
+    print(f"Candidate : {name}")
+
+    print(
+        f"Matching Score : {round(score * 100, 2)}%"
+    )
+
+    print("-" * 40)
